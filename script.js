@@ -423,7 +423,7 @@ async function loadMenuFromSupabase() {
 
     if (data && data.length > 0) {
         menu.splice(0, menu.length, ...data);
-        displayProducts();
+        displayProducts(menu);
     }
 }
 
