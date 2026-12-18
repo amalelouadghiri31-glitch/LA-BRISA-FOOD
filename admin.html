@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin - LA BRISA FOOD</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f3f4f1;
+      color: #222;
+    }
+
+    header {
+      background: #174b35;
+      color: #ffcf36;
+      padding: 22px;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 950px;
+      margin: 25px auto;
+      padding: 15px;
+    }
+
+    .card {
+      background: white;
+      padding: 22px;
+      margin-bottom: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px #00000012;
+    }
+
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 7px 0;
+      border-radius: 7px;
+      font-size: 15px;
+    }
+
+    input {
+      border: 1px solid #ccc;
+    }
+
+    button {
+      border: none;
+      background: #174b35;
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      opacity: .85;
+    }
+
+    .delete {
+      background: #b52b2b;
+    }
+
+    .edit {
+      background: #bd8b14;
+    }
+
+    .product {
+      border: 1px solid #ddd;
+      padding: 15px;
+      margin: 12px 0;
+      border-radius: 9px;
+      background: #fff;
+    }
+
+    .product img {
+      width: 90px;
+      height: 75px;
+      object-fit: cover;
+      border-radius: 7px;
+    }
+
+    #dashboard {
+      display: none;
+    }
+
+    #message {
+      color: #b52b2b;
+      font-weight: bold;
+    }
+
+    .logout {
+      background: #555;
+    }
+
+    .forgot {
+      background: #bd8b14;
+    }
+
+    #stats {
+      font-size: 17px;
+      font-weight: bold;
+      color: #174b35;
+    }
+
+    .order-total {
+      font-weight: bold;
+      color: #174b35;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>LA BRISA FOOD</h1>
+  <p>Tableau de bord - Administration</p>
+</header>
+
+<div class="container">
+
+  <!-- LOGIN -->
+  <section class="card" id="login">
+    <h2>Connexion du propriétaire</h2>
+
+    <input
+      type="email"
+      id="email"
+      placeholder="Adresse email"
+    >
+
+    <input
+      type="password"
+      id="password"
+      placeholder="Mot de passe"
+    >
+
+    <button onclick="login()">Se connecter</button>
+
+    <button class="forgot" onclick="forgotPassword()">
+      Mot de passe oublié ?
+    </button>
+
+    <p id="message"></p>
+  </section>
+
+  <!-- DASHBOARD -->
+  <section id="dashboard">
+
+    <div class="card">
+      <h2>Bienvenue au tableau de bord</h2>
+      <button class="logout" onclick="logout()">
+        Déconnexion
+      </button>
+    </div>
+
+    <!-- STATS -->
+    <div class="card">
+      <h2>Résumé</h2>
+      <p id="stats">Chargement...</p>
+    </div>
+
+    <!-- ORDERS -->
+    <div class="card">
+      <h2>Commandes reçues</h2>
+      <button onclick="loadOrders()">Actualiser</button>
+      <div id="orders">Chargement...</div>
+    </div>
+
+    <!-- ADD PRODUCT -->
+    <div class="card">
+      <h2>Ajouter un produit</h2>
+
+      <input id="name" placeholder="Nom du produit">
+
+      <input id="category" placeholder="Catégorie">
+
+      <input
+        id="price"
+        type="number"
+        step="0.01"
+        placeholder="Prix en DH"
+      >
+
+      <input
+        id="image"
+        placeholder="Lien de l'image (facultatif)"
+      >
+
+      <button onclick="addProduct()">
+        Ajouter le produit
+      </button>
+
+      <p id="productMessage"></p>
+    </div>
+
+    <!-- PRODUCTS -->
+    <div class="card">
+      <h2>Gestion des produits</h2>
+      <div id="products">Chargement...</div>
+    </div>
+
+  </section>
+</div>
+
+<script>
+  // 1. CONFIGURATION SUPABASE
+  const SUPABASE_URL = "https://dzpdbjpmqtdzflpmincd.supabase.co";
+  const SUPABASE_ANON_KEY = "sb_publishable_I5fjwhf0JCGqdmNkuzWMpw_tNh_a0rI";
+
+  const db = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+  );
+
+  // 2. CONNEXION
+  async function login() {
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+    const message = document.getElementById("message");
+
+    message.textContent = "Connexion...";
+
+    const { data, error } =
+      await db.auth.signInWithPassword({
+        email,
+        password
+      });
+
+    if (error) {
+      message.textContent = error.message;
+      return;
+    }
+
+    showDashboard();
+  }
+
+  // 3. MOT DE PASSE OUBLIE
+  async function forgotPassword() {
+    const email = document.getElementById("email").value.trim();
+    const message = document.getElementById("message");
+
+    if (!email) {
+      message.textContent = "Entrez votre adresse email d'abord.";
+      return;
+    }
+
+    message.textContent = "Envoi du lien en cours...";
+
+    const { error } = await db.auth.resetPasswordForEmail(email, {
+      redirectTo: "http://localhost:5500/reset-password.html"
+    });
+
+    if (error) {
+      message.textContent = "Erreur : " + error.message;
+      return;
+    }
+
+    message.style.color = "green";
+    message.textContent =
+      "Un lien de réinitialisation a été envoyé. Vérifiez votre Gmail.";
+  }
+
+  // 4. AFFICHER LE TABLEAU DE BORD
+  async function showDashboard() {
+    document.getElementById("login").style.display = "none";
+    document.getElementById("dashboard").style.display = "block";
+
+    await loadOrders();
+    await loadProducts();
+  }
+
+  // 5. DECONNEXION
+  async function logout() {
+    await db.auth.signOut();
+
+    document.getElementById("dashboard").style.display = "none";
+    document.getElementById("login").style.display = "block";
+  }
+
+  // 6. AFFICHER LES COMMANDES
+  function formatItems(items) {
+    if (typeof items === "string") {
+      try {
+        items = JSON.parse(items);
+      } catch (e) {
+        return items;
+      }
+    }
+
+    if (Array.isArray(items)) {
+      return items.map(i => {
+        const qty = i.qty || i.quantity || i.quantite || 1;
+        const name = i.name || i.title || i.nom || "?";
+        return qty + " x " + name;
+      }).join(", ");
+    }
+
+    return JSON.stringify(items);
+  }
+
+  async function loadOrders() {
+    const container = document.getElementById("orders");
+    const stats = document.getElementById("stats");
+
+    container.textContent = "Chargement...";
+
+    const { data, error } = await db
+      .from("orders")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      container.textContent = "Erreur : " + error.message;
+      stats.textContent = "-";
+      return;
+    }
+
+    const totalSales = data.reduce(
+      (sum, o) => sum + Number(o.total || 0),
+      0
+    );
+
+    stats.textContent =
+      data.length + " commande(s) - Total des ventes : " +
+      totalSales.toFixed(2) + " DH";
+
+    container.innerHTML = "";
+
+    if (!data.length) {
+      container.textContent = "Aucune commande pour le moment.";
+      return;
+    }
+
+    data.forEach(order => {
+      const item = document.createElement("div");
+      item.className = "product";
+
+      const title = document.createElement("h3");
+      title.textContent = order.customer_name || "Client";
+
+      const date = document.createElement("p");
+      date.textContent =
+        "Date : " + new Date(order.created_at).toLocaleString("fr-FR");
+
+      const phone = document.createElement("p");
+      phone.textContent = "Téléphone : " + (order.phone || "-");
+
+      const address = document.createElement("p");
+      address.textContent = "Adresse : " + (order.address || "-");
+
+      const items = document.createElement("p");
+      items.textContent = "Commande : " + formatItems(order.items);
+
+      const total = document.createElement("p");
+      total.className = "order-total";
+      total.textContent = "Total : " + order.total + " DH";
+
+      const remove = document.createElement("button");
+      remove.className = "delete";
+      remove.textContent = "Supprimer la commande";
+      remove.onclick = () => deleteOrder(order.id);
+
+      item.append(title, date, phone, address, items, total, remove);
+      container.appendChild(item);
+    });
+  }
+
+  // 7. SUPPRIMER UNE COMMANDE
+  async function deleteOrder(id) {
+    if (!confirm("Voulez-vous vraiment supprimer cette commande ?")) {
+      return;
+    }
+
+    const { error } = await db
+      .from("orders")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      alert("Erreur : " + error.message);
+      return;
+    }
+
+    await loadOrders();
+  }
+
+  // 8. AFFICHER LES PRODUITS
+  async function loadProducts() {
+    const container = document.getElementById("products");
+    container.textContent = "Chargement...";
+
+    const { data, error } = await db
+      .from("menu")
+      .select("*")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      container.textContent = "Erreur : " + error.message;
+      return;
+    }
+
+    container.innerHTML = "";
+
+    if (!data.length) {
+      container.textContent = "Aucun produit pour le moment.";
+      return;
+    }
+
+    data.forEach(product => {
+      const item = document.createElement("div");
+      item.className = "product";
+
+      const title = document.createElement("h3");
+      title.textContent = product.name;
+
+      const category = document.createElement("p");
+      category.textContent = "Catégorie : " + product.category;
+
+      const price = document.createElement("p");
+      price.textContent = "Prix : " + product.price + " DH";
+
+      item.append(title, category, price);
+
+      if (product.image) {
+        const img = document.createElement("img");
+        img.src = product.image;
+        img.alt = product.name;
+        item.appendChild(img);
+      }
+
+      const edit = document.createElement("button");
+      edit.className = "edit";
+      edit.textContent = "Modifier";
+      edit.onclick = () => editProduct(product);
+
+      const remove = document.createElement("button");
+      remove.className = "delete";
+      remove.textContent = "Supprimer";
+      remove.onclick = () => deleteProduct(product.id);
+
+      item.append(edit, remove);
+      container.appendChild(item);
+    });
+  }
+
+  // 9. AJOUTER UN PRODUIT
+  async function addProduct() {
+    const name = document.getElementById("name").value.trim();
+    const category = document.getElementById("category").value.trim();
+    const price = Number(document.getElementById("price").value);
+    const image = document.getElementById("image").value.trim();
+
+    const message = document.getElementById("productMessage");
+
+    if (!name || !category || !price || price <= 0) {
+      message.textContent = "Remplissez les informations obligatoires.";
+      return;
+    }
+
+    const { error } = await db
+      .from("menu")
+      .insert([{ name, category, price, image }]);
+
+    if (error) {
+      message.textContent = "Erreur : " + error.message;
+      return;
+    }
+
+    message.textContent = "Produit ajouté avec succès !";
+
+    document.getElementById("name").value = "";
+    document.getElementById("category").value = "";
+    document.getElementById("price").value = "";
+    document.getElementById("image").value = "";
+
+    await loadProducts();
+  }
+
+  // 10. MODIFIER UN PRODUIT
+  async function editProduct(product) {
+    const name = prompt("Nom du produit :", product.name);
+    if (name === null) return;
+
+    const priceText = prompt("Nouveau prix en DH :", product.price);
+    if (priceText === null) return;
+
+    const price = Number(priceText);
+
+    if (!name.trim() || !Number.isFinite(price) || price <= 0) {
+      alert("Informations invalides.");
+      return;
+    }
+
+    const { error } = await db
+      .from("menu")
+      .update({ name: name.trim(), price })
+      .eq("id", product.id);
+
+    if (error) {
+      alert("Erreur : " + error.message);
+      return;
+    }
+
+    alert("Produit modifié !");
+    await loadProducts();
+  }
+
+  // 11. SUPPRIMER UN PRODUIT
+  async function deleteProduct(id) {
+    if (!confirm("Voulez-vous vraiment supprimer ce produit ?")) {
+      return;
+    }
+
+    const { error } = await db
+      .from("menu")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      alert("Erreur : " + error.message);
+      return;
+    }
+
+    alert("Produit supprimé !");
+    await loadProducts();
+  }
+
+  // 12. VERIFIER LA SESSION
+  db.auth.getSession().then(({ data }) => {
+    if (data.session) {
+      showDashboard();
+    }
+  });
+</script>
+
+</body>
+</html>

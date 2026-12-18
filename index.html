@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#174b35">
+    <title>LA BRISA FOOD | Eat & Drink</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header class="header">
+        <a href="#" class="logo">
+            LA BRISA <span>FOOD</span>
+        </a>
+
+        <nav>
+            <a href="#accueil">Accueil</a>
+            <a href="#menu">Menu</a>
+            <a href="#panier">Mon Panier</a>
+        </nav>
+
+        <a href="#panier" class="cart-link">
+            🛒 Panier
+        </a>
+    </header>
+
+    <section class="hero" id="accueil">
+        <div class="hero-content">
+            <p>WELCOME TO LA BRISA FOOD</p>
+            <h1>Eat & Drink</h1>
+            <p>Découvrez notre menu et commandez vos plats préférés.</p>
+            <a href="#menu" class="hero-btn">Découvrir le Menu</a>
+        </div>
+    </section>
+
+    <main id="menu">
+        <div class="section-heading">
+            <p>NOTRE RESTAURANT</p>
+            <h2>Notre Menu</h2>
+            <p>Choisissez vos plats préférés</p>
+        </div>
+
+        <div id="categories" class="categories"></div>
+
+        <div id="products" class="products"></div>
+    </main>
+
+    <section class="cart-section" id="panier">
+        <div class="section-heading">
+            <p>VOTRE COMMANDE</p>
+            <h2>Mon Panier 🛒</h2>
+        </div>
+
+        <p class="cart-count">
+            Articles : <span id="cart-count">0</span>
+        </p>
+
+        <div id="cart-items"></div>
+
+        <div class="cart-total">
+            Total : <strong id="total">0 DH</strong>
+        </div>
+
+        <button class="order-btn" onclick="checkout()">
+            Commander maintenant
+        </button>
+    </section>
+
+    <section class="about">
+        <h2>LA BRISA FOOD</h2>
+        <p>Eat & Drink – Un moment de plaisir à chaque bouchée.</p>
+        <p>Ain El Ati 2, proche Lycée Tafilalt, Errachidia.</p>
+        <p>Livraison disponible</p>
+    </section>
+
+    <footer>
+        <p>LA BRISA FOOD</p>
+        <p>06 90 11 63 91</p>
+        <p>© 2026 LA BRISA FOOD</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+ <script src="script.js"></script>
+
+</body>
+</html>
